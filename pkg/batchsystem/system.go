@@ -40,6 +40,12 @@ type SystemInfoProvider interface {
 	SystemInfoHandler(http.ResponseWriter, *http.Request)
 }
 
+// ContainerExecutor runs a command in a container of a running pod, with the
+// kubelet's exec protocol.
+type ContainerExecutor interface {
+	ExecHandler(http.ResponseWriter, *http.Request)
+}
+
 // Operations combines the sidecar's HTTP operations. Each can also be
 // registered separately using its narrower interface.
 type Operations interface {
@@ -49,6 +55,7 @@ type Operations interface {
 	StatusProvider
 	LogProvider
 	SystemInfoProvider
+	ContainerExecutor
 }
 
 // System is the original initialization and route registration contract.
@@ -93,6 +100,11 @@ func RegisterSystemInfo(mux *http.ServeMux, handler SystemInfoProvider) {
 	mux.HandleFunc("/system-info", handler.SystemInfoHandler)
 }
 
+// RegisterExec registers the container exec endpoint.
+func RegisterExec(mux *http.ServeMux, handler ContainerExecutor) {
+	mux.HandleFunc("/exec", handler.ExecHandler)
+}
+
 // RegisterRoutes registers the full set of sidecar endpoints on mux.
 func RegisterRoutes(mux *http.ServeMux, system Operations) {
 	RegisterCreate(mux, system)
@@ -101,4 +113,5 @@ func RegisterRoutes(mux *http.ServeMux, system Operations) {
 	RegisterStatus(mux, system)
 	RegisterLogs(mux, system)
 	RegisterSystemInfo(mux, system)
+	RegisterExec(mux, system)
 }

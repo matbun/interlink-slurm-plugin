@@ -186,4 +186,7 @@ func TestPBSInvalidStateAndUnsupportedFeatures(t *testing.T) {
 	if got := call(t, h.GetLogsHandler, req); got.Code != http.StatusNotImplemented {
 		t.Fatalf("unsupported follow: %d", got.Code)
 	}
+	if got := call(t, h.ExecHandler, nil); got.Code != http.StatusNotImplemented {
+		t.Fatalf("unsupported exec: %d", got.Code)
+	}
 }

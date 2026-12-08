@@ -2,6 +2,7 @@ package batchsystem
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -27,6 +28,9 @@ func (fakeSystem) GetLogsHandler(w http.ResponseWriter, _ *http.Request) {
 }
 func (fakeSystem) SystemInfoHandler(w http.ResponseWriter, _ *http.Request) {
 	w.Write([]byte("info"))
+}
+func (fakeSystem) ExecHandler(w http.ResponseWriter, _ *http.Request) {
+	fmt.Fprint(w, "exec")
 }
 
 var _ Backend = fakeSystem{}
@@ -63,6 +67,7 @@ func TestRegisterOperations(t *testing.T) {
 		{"/status", "status", func(m *http.ServeMux) { RegisterStatus(m, struct{ StatusProvider }{system}) }},
 		{"/getLogs", "logs", func(m *http.ServeMux) { RegisterLogs(m, struct{ LogProvider }{system}) }},
 		{"/system-info", "info", func(m *http.ServeMux) { RegisterSystemInfo(m, struct{ SystemInfoProvider }{system}) }},
+		{"/exec", "exec", func(m *http.ServeMux) { RegisterExec(m, struct{ ContainerExecutor }{system}) }},
 	}
 
 	for _, tc := range tests {

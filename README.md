@@ -535,6 +535,7 @@ building the docker image (`docker compose up -d --build --force-recreate` will 
 | GangTimeout | How long `/create` buffers an incomplete pod group before abandoning it, as a Go duration. Default `10m` |
 | SiteScriptPath | The site file of multi-pod jobs: its top level runs at the start of every one, its `<name>-launcher` functions start them. Default `/etc/interlink/site/site.sh` |
 | GPUFlag | How a pod's GPU request reaches Slurm: `gres` (`--gres=gpu:N`, the default), `gpus-per-node` or `gpus` |
+| ExecPrefix | Optional; empty (the default) turns exec off. The command, as a list, that runs a shell line on a compute node: the plugin runs it with the node's name and the line as two more arguments, the exec's stdin, stdout and stderr, and `EXEC_TTY=1` in its environment when a terminal is asked for (for example a script that runs `ssh <login> ssh <node> <line>`). With it set, every job writes `exec-<container>.sh` next to its script: the container's runtime command, with the command given in place of the container's. The ping answer then lists the capability `exec`, and `/exec?namespace=&pod=<UID>&container=` answers the kubelet's exec protocol by running that script on the node the job recorded in `compute-node`. The command runs in a new container of the same image, environment and mounts, on the same node as the running one, not inside it. The pod's files directory must be at the same path on the node |
 
 ### :wrench: Environment Variables list
 

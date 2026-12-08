@@ -667,10 +667,14 @@ const CapabilityPodGroup = "pod-group"
 
 // pluginCapabilities lists what the ping answer advertises.
 func pluginCapabilities(config SlurmConfig) []string {
+	var caps []string
 	if config.GangSchedulingEnabled {
-		return []string{CapabilityPodGroup, CapabilityPodGroupCreate}
+		caps = append(caps, CapabilityPodGroup, CapabilityPodGroupCreate)
 	}
-	return nil
+	if len(config.ExecPrefix) > 0 {
+		caps = append(caps, CapabilityExec)
+	}
+	return caps
 }
 
 // getClusterResourcesFromScript executes the custom script at

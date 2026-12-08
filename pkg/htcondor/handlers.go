@@ -118,6 +118,10 @@ func (h *Handler) CreatePodGroupHandler(w http.ResponseWriter, _ *http.Request) 
 	http.Error(w, "HTCondor pod-group creation is not supported", http.StatusNotImplemented)
 }
 
+func (h *Handler) ExecHandler(w http.ResponseWriter, _ *http.Request) {
+	http.Error(w, "HTCondor container exec is not supported", http.StatusNotImplemented)
+}
+
 func (h *Handler) StopHandler(w http.ResponseWriter, r *http.Request) {
 	var pod v1.Pod
 	if err := decode(r, &pod); err != nil {

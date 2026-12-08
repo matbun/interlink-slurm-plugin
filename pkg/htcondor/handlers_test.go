@@ -466,4 +466,7 @@ func TestStatusAndLogErrors(t *testing.T) {
 	if got := call(t, h.GetLogsHandler, logs); got.Code != http.StatusNotImplemented {
 		t.Fatalf("follow must be rejected: %d", got.Code)
 	}
+	if got := call(t, h.ExecHandler, nil); got.Code != http.StatusNotImplemented {
+		t.Fatalf("exec must be rejected: %d", got.Code)
+	}
 }
