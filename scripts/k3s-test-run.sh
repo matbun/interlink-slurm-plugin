@@ -135,6 +135,35 @@ export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
 pytest -v -k "not rclone and not limits and not stress and not multi-init and not fail" 2>&1 | tee "${TEST_DIR}/test-results.log"
 TEST_EXIT_CODE=${PIPESTATUS[0]}
 
+# THROWAWAY, not for the PR: a pod whose container exits 3, deleted before the
+# failure printout runs, so the printout has to come from the copy.
+kubectl apply -f - <<'YAML'
+apiVersion: v1
+kind: Pod
+metadata:
+  name: printout-check
+  namespace: default
+  annotations:
+    slurm-job.vk.io/flags: "--job-name=printout-check -t 2800"
+    slurm-job.vk.io/image-root: "docker://"
+spec:
+  restartPolicy: Never
+  nodeSelector:
+    kubernetes.io/hostname: virtual-kubelet
+  tolerations:
+  - key: virtual-node.interlink/no-schedule
+    operator: Exists
+    effect: NoSchedule
+  containers:
+  - name: boom
+    image: busybox:1.36
+    command: ["sh", "-c", "echo printout-check-output; exit 3"]
+YAML
+kubectl wait --for=jsonpath='{.status.phase}'=Failed pod/printout-check --timeout=300s || true
+kubectl delete pod printout-check --timeout=120s || true
+docker exec interlink-plugin ls /tmp/.interlink/ || true
+TEST_EXIT_CODE=1
+
 echo "========================================="
 echo ""
 
