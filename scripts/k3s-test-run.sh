@@ -143,11 +143,26 @@ if [ ${TEST_EXIT_CODE} -eq 0 ]; then
 else
   echo "✗ Some tests failed (exit code: ${TEST_EXIT_CODE})"
   echo ""
+  # The output of every container that exited non-zero, from the copy that
+  # k3s-test-setup.sh keeps of the job directories.
+  for status in "${TEST_DIR}"/job-dirs/*/run-*.status "${TEST_DIR}"/job-dirs/*/init-*.status; do
+    [ -f "${status}" ] || continue
+    code=$(tr -d '[:space:]' < "${status}")
+    [ "${code}" = "0" ] && continue
+    dir=$(dirname "${status}")
+    container=$(basename "${status}" .status)
+    echo "=== ${dir##*/} ${container}: exit ${code} ==="
+    tail -n 40 "${dir}/${container}.out" 2>/dev/null || true
+    echo "--- job.out ---"
+    tail -n 40 "${dir}/job.out" 2>/dev/null || true
+    echo ""
+  done
   echo "Check logs for details:"
   echo "  - Test results:  ${TEST_DIR}/test-results.log"
   echo "  - Plugin logs:   ${TEST_DIR}/interlink-plugin.log"
   echo "  - API logs:      ${TEST_DIR}/interlink-api.log"
   echo "  - VK logs:       ${TEST_DIR}/vk.log"
+  echo "  - Job dirs:      ${TEST_DIR}/job-dirs"
 fi
 
 exit ${TEST_EXIT_CODE}

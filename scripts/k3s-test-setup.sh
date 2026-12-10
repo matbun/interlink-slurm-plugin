@@ -160,11 +160,13 @@ EOF
 # ---------------------------------------------------------------------------
 echo ""
 echo "=== Starting SLURM plugin container ==="
+mkdir -p "${TEST_DIR}/job-dirs"
 docker run -d --name interlink-plugin \
   --network interlink-net \
   -p 4000:4000 \
   --privileged \
   -v "${TEST_DIR}/plugin-config.yaml:/etc/interlink/InterLinkConfig.yaml:ro" \
+  -v "${TEST_DIR}/job-dirs:/tmp/.interlink-copy" \
   -e SHARED_FS=true \
   -e BATCH_SYSTEM=slurm \
   -e SLURMCONFIGPATH=/etc/interlink/InterLinkConfig.yaml \
@@ -242,6 +244,16 @@ elif [ "${SMOKE_EXIT}" != "0" ] && [ "${SMOKE_EXIT}" != "unknown" ]; then
 else
   echo "✓ Slurm/Apptainer smoke test passed (job ${SMOKE_JOBID})"
 fi
+
+# Copy the job directories to ${TEST_DIR}/job-dirs every second, without ever
+# pruning the copy: /delete removes a pod's directory, with its containers'
+# output, as soon as a test deletes the pod. Default modes, so that the artifact
+# upload, which runs as the runner user, can read the copy.
+docker exec -d interlink-plugin bash -c '
+  while :; do
+    cp -R --no-preserve=mode /tmp/.interlink/. /tmp/.interlink-copy/ 2>/dev/null
+    sleep 1
+  done'
 
 # Stream plugin container logs to file in the background
 docker logs -f interlink-plugin > "${TEST_DIR}/interlink-plugin.log" 2>&1 &
